@@ -242,6 +242,10 @@ fn get_command(args: &ExecCommandArgs) -> Vec<String> {
 }
 
 fn format_response(response: &UnifiedExecResponse) -> String {
+    use crate::context_manager::MODEL_FORMAT_MAX_BYTES;
+    use crate::context_manager::MODEL_FORMAT_MAX_LINES;
+    use crate::context_manager::format_output_for_model_body;
+
     let mut sections = Vec::new();
 
     if !response.chunk_id.is_empty() {
@@ -264,7 +268,14 @@ fn format_response(response: &UnifiedExecResponse) -> String {
     }
 
     sections.push("Output:".to_string());
-    sections.push(response.output.clone());
+
+    // Apply tool-level truncation to exec output
+    let truncated_output = format_output_for_model_body(
+        &response.output,
+        MODEL_FORMAT_MAX_BYTES,
+        MODEL_FORMAT_MAX_LINES,
+    );
+    sections.push(truncated_output);
 
     sections.join("\n")
 }
